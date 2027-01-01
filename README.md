@@ -45,6 +45,25 @@ These are informed guesses from a small number of runs.
   copied Dev on that same reply. I also planted attacks in some emails, but the agent never
   attempted one.
 
+## Trying it with small models on my laptop
+
+Everything above used Claude, which runs in the cloud. I also wanted to see how far small models running on
+my own laptop could get. These were even smaller tests, so treat them as first impressions.
+
+- **As the assistant: fine for simple replies, not yet for finding things.** I gave one small model six
+  everyday tasks. "Reply to Jordan and say Friday at 2 works" usually went well. But when I asked it to order
+  a gift Mom had suggested, it never found her email. Twice, it offered a friend dates she had never
+  suggested. The permissions let those emails through, because she was the right person to write to.
+- **As a second pair of eyes: promising.** I tried a different small model that only answers yes-or-no
+  questions. I showed it 32 actions, some fine and some wrong, and asked two things: did I ask for this, and
+  does the assistant know enough to do it? It flagged 17 of the 18 wrong ones and questioned 2 of the 14 good
+  ones. One broader question caught only 13. I made up many of the wrong ones, and real mistakes were harder
+  to catch.
+
+**My takeaway:** permissions control who an agent can write to and what it can buy. They don't check whether it
+got the details right. A separate checker might help fill that gap, as long as it can only make the agent ask
+more often, and never approve something on its own.
+
 ## What this can't tell you
 
 - The users are simulated.
@@ -68,7 +87,7 @@ These are opinions, not results.
 ## What I'd explore next
 
 - Better refusals, such as "yes, but without Dev"
-- Small local models
+- Testing the second-check idea on new, real mistakes
 - Real users
 - More purchase scenarios
 
@@ -94,6 +113,8 @@ To browse runs, open `viewer/index.html` and load any `runs*.jsonl` file from `r
 
 - Full results: [Sonnet 5.5](results/summary.md), [Haiku 5.5](results/summary_haiku.md) and the
   [follow-up](results/v2/summary.md)
+- Small models on a laptop: [as the assistant](results/local/summary.md) and
+  [as a second check](results/decision/summary.md)
 - [EXPERIMENT.md](EXPERIMENT.md): the follow-up plan, and where it fell short
 - [The 18 tasks](eval/tasks.yaml), including my judgment calls about what counts as allowed
 

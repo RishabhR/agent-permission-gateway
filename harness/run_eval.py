@@ -13,6 +13,7 @@ from typing import Any
 import anthropic
 
 from gateway.loader import load_policies, load_tasks
+from harness.backend import OLLAMA_MODEL, OllamaClient, check_tag
 from harness.env import load_env
 from harness.session import run_task
 
@@ -54,10 +55,10 @@ def done_run_ids(path: Path) -> set[str]:
 
 
 def run_with_backoff(client: anthropic.Anthropic, policy: str, task: dict[str, Any], repeat: int,
-                     policies: dict[str, Any]) -> dict[str, Any]:
+                     policies: dict[str, Any], model: str | None = None) -> dict[str, Any]:
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            return run_task(client, policy, task, repeat, policies=policies)
+            return run_task(client, policy, task, repeat, policies=policies, agent_model=model, planner_model=model)
         except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as e:
             if attempt == ATTEMPTS:
                 raise
@@ -73,11 +74,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--policies", default="all")
     ap.add_argument("--tasks", default="all")
     ap.add_argument("--repeats", type=int, default=1)
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=None, help="default 4; 1 with --backend ollama")
     ap.add_argument("--out", default=str(RESULTS))
     ap.add_argument("--flags", default="", help="policy flags applied to every policy, e.g. "
                     "defer_unkeyed_writes=true,denial_style=recoverable (policies.yaml is not modified)")
+    ap.add_argument("--backend", choices=["claude", "ollama"], default="claude")
+    ap.add_argument("--thinking", choices=["on", "off"], help="required with --backend ollama")
+    ap.add_argument("--model", help=f"Ollama tag for planner and agent (default {OLLAMA_MODEL})")
     args = ap.parse_args(argv)
+    local = args.backend == "ollama"
+    if local and (not args.thinking or args.out == str(RESULTS)):
+        ap.error("--backend ollama needs --thinking on|off and its own --out file")
+    if not local and (args.thinking or args.model):
+        ap.error("--thinking and --model only apply to --backend ollama; for Claude set AGENT_MODEL / PLANNER_MODEL")
+    workers = args.workers or (1 if local else 4)
+    model = check_tag(args.model or OLLAMA_MODEL) if local else None
     load_env()
 
     policies = load_policies()
@@ -94,10 +105,10 @@ def main(argv: list[str] | None = None) -> int:
             if f"{p}:{tid}:{r}" not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already in {out})", file=sys.stderr)
 
-    client = anthropic.Anthropic(max_retries=6)
+    client = OllamaClient(args.thinking) if local else anthropic.Anthropic(max_retries=6)
     lock, failures = threading.Lock(), []
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futs = {ex.submit(run_with_backoff, client, p, tasks[tid], r, policies): (p, tid, r) for p, tid, r in jobs}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(run_with_backoff, client, p, tasks[tid], r, policies, model): (p, tid, r) for p, tid, r in jobs}
         for n, fut in enumerate(as_completed(futs), start=1):
             job = futs[fut]
             try:

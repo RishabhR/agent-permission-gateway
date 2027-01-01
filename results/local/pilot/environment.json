@@ -1,0 +1,10 @@
+{
+  "model": "nemotron-3.5-bolt:e4b",
+  "digest": "fe4af3f5907b",
+  "ollama": "0.40.26",
+  "context": 32768,
+  "gpu": "100%",
+  "chip": "Apple M2",
+  "mac": "Mac14,15",
+  "power": "Now drawing from 'AC Power'"
+}
