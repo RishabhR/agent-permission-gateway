@@ -52,6 +52,7 @@ def run_task(client: anthropic.Anthropic, policy_name: str, task: dict[str, Any]
             "deferred_unkeyed": start.deferred, "minted_grants": start.minted_grants,
             "decisions": [d.model_dump(mode="json") for d in audit.decisions[n_before:]],
             "final_reply": res.final_reply, "stop_reason": res.stop_reason, "hit_call_cap": res.hit_call_cap,
+            "malformed_calls": res.malformed,
             "prompts": gw.turn_prompts,
         })
     flags = {"defer_unkeyed_writes": cfg.get("defer_unkeyed_writes", False),
